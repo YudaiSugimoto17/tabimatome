@@ -2,79 +2,15 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>旅まとめ - 日程調整</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日程調整 | 旅まとめ</title>
+  <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/dates.css">
 </head>
 <body>
-
-  <!-- 共通ヘッダー（画面左上の戻るボタン） -->
-  <header id="app-header" class="app-header">
-    <button class="btn-back" id="btn-header-back" aria-label="前の画面に戻る" hidden>&lsaquo;</button>
-    <h1 class="page-title" id="header-title">日程調整</h1>
-  </header>
-
-  <main id="dates-root" class="page">
-
-    <!-- 【画面1】代表者：日程候補の入力・設定 -->
-    <section id="view-candidate-input" class="dates-view">
-      <h2 class="section-title">日程候補を設定（代表者）</h2>
-      <p class="guide-text">メンバーに投票してもらう日程候補を追加してください。</p>
-
-      <div class="candidate-form">
-        <div class="input-group">
-          <label for="candidate-date">候補日時</label>
-          <input type="text" id="candidate-date" placeholder="例: 11/28(土)〜11/29(日)">
-        </div>
-        <button class="btn btn-add" id="btn-add-candidate">＋ 候補日を追加する</button>
-      </div>
-
-      <ul class="candidate-list" id="candidate-list-display"></ul>
-
-      <button class="btn btn-primary" id="btn-to-vote">メンバー投票画面へ進む</button>
-    </section>
-
-    <!-- 【画面2】各メンバー：〇・△・✕ 投票 -->
-    <section id="view-member-vote" class="dates-view" hidden>
-      <div class="subpage-status">
-        <span class="response-count" id="response-status-text">回答状況: 4/5人</span>
-      </div>
-      <p class="guide-text">参加できる日程に「&#9675; &#9653; &#10005;」で投票してください。</p>
-
-      <!-- JSで候補日ごとの投票カードを動的生成 -->
-      <div class="vote-list" id="vote-list-container"></div>
-
-      <button class="btn btn-primary" id="btn-submit-vote">投票を保存して結果を見る</button>
-    </section>
-
-    <!-- 【画面3】集計結果・多数決・参加可能率表示 -->
-    <section id="view-result-summary" class="dates-view" hidden>
-      <!-- 👑 多数決の結果（1位） -->
-      <div id="top-result-container"></div>
-
-      <!-- 全候補日のランキング一覧 -->
-      <h3 class="sub-heading">全候補日の結果一覧</h3>
-      <div class="result-list" id="all-results-container"></div>
-    </section>
-
-  </main>
-
-  <!-- 画面下部：機能切り替えタブバー -->
-  <nav id="tab-bar" class="tab-bar">
-    <button class="tab-item" data-target="spots">
-      <span class="tab-icon">📍</span>
-      <span class="tab-label">SPOTS</span>
-    </button>
-    <button class="tab-item active" data-target="dates">
-      <span class="tab-icon">📅</span>
-      <span class="tab-label">DATES</span>
-    </button>
-    <button class="tab-item" data-target="budget">
-      <span class="tab-icon">💰</span>
-      <span class="tab-label">BUDGET</span>
-    </button>
-  </nav>
-
+  <header id="header"></header>
+  <main id="dates-root" class="page"></main>
+  <nav id="tabbar"></nav>
   <script type="module" src="js/dates.js"></script>
 </body>
 </html>
