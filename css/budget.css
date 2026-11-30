@@ -1,1 +1,256 @@
 /* 支払い・割り勘（担当: 支払い・割り勘ペア） */
+
+
+/* 支払い・割り勘画面（担当: BUDGETチーム） */
+
+/* 全体 */
+.budget .page {
+  padding-bottom: var(--space);
+}
+
+/* 旅の合計 */
+.budget-total {
+  margin: 16px 0 24px;
+  padding: 24px 16px;
+  text-align: center;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 16px;
+}
+
+.budget-total-label {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.budget-total-amount {
+  margin: 0;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+/* セクション共通 */
+.budget-section {
+  margin-bottom: 28px;
+}
+
+.budget-section-title {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--color-text);
+}
+
+/* 支払い追加フォーム */
+.budget-form {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--color-border, #e5e5e5);
+  border-radius: 12px;
+}
+
+.budget-form-group {
+  margin-bottom: 14px;
+}
+
+.budget-form-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--color-text);
+}
+
+.budget-form input,
+.budget-form select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 16px;
+}
+
+.budget-form input:focus,
+.budget-form select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* 支払い追加ボタン */
+.budget-add-button {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.budget-add-button:hover {
+  opacity: 0.85;
+}
+
+/* 支払い履歴 */
+.budget-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.budget-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--color-border, #eee);
+  background: #fff;
+}
+
+.budget-history-info {
+  min-width: 0;
+}
+
+.budget-history-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: bold;
+  color: var(--color-text);
+}
+
+.budget-history-detail {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
+.budget-history-amount {
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--color-text);
+}
+
+/* 編集・削除ボタン */
+.budget-history-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.budget-edit-button,
+.budget-delete-button {
+  padding: 5px 10px;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.budget-delete-button {
+  color: #d9534f;
+}
+
+/* 割り勘・精算 */
+.budget-settlement {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--color-border, #e5e5e5);
+  border-radius: 12px;
+}
+
+.budget-settlement-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border, #eee);
+}
+
+.budget-settlement-item:last-child {
+  border-bottom: none;
+}
+
+.budget-settlement-info {
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.budget-settlement-amount {
+  font-size: 16px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* 送金方向 */
+.budget-settlement-arrow {
+  color: var(--color-primary);
+  font-weight: bold;
+  margin: 0 4px;
+}
+
+/* 支払い済みチェック */
+.budget-paid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
+.budget-paid input {
+  accent-color: var(--color-primary);
+}
+
+/* 支払い済みの表示 */
+.budget-settlement-item.is-paid {
+  opacity: 0.55;
+}
+
+.budget-settlement-item.is-paid .budget-settlement-amount {
+  text-decoration: line-through;
+}
+
+/* 精算完了メッセージ */
+.budget-complete {
+  padding: 18px;
+  text-align: center;
+  color: var(--color-text-sub);
+  background: #f5f8f5;
+  border-radius: 10px;
+}
+
+/* 履歴・精算データがない場合 */
+.budget-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--color-text-sub);
+  font-size: 14px;
+}
+
+/* スマートフォン対応 */
+@media (max-width: 480px) {
+  .budget-total {
+    padding: 20px 12px;
+  }
+
+  .budget-total-amount {
+    font-size: 28px;
+  }
+
+  .budget-history-item {
+    padding: 12px 8px;
+  }
+
+  .budget-settlement-item {
+    align-items: flex-start;
+  }
+}
