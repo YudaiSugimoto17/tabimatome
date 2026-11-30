@@ -1,66 +1,154 @@
-// ホームの関数（担当: ホームチーム）
-// 仕様書 H-1〜H-4 に対応
+// ホーム画面（H-1〜H-4）。担当: ホームチーム
+import { supabase, getCurrentUser } from "./common.js";
 
-import { supabase, getCurrentUser, formatDate, showMessage } from './common.js';
-import { USE_DUMMY } from './config.js';
+const nameInput = document.getElementById("display-name");
+const toastEl = document.getElementById("toast");
+let toastTimer;
 
-/**
- * H-1: 旅を作る。招待コードを作り、旅を保存して自分をメンバーに追加する
- * 作ったら spots.html?trip=旅ID へ移動する
- * @param {string} name 旅の名前
- * @param {string} displayName 自分の表示名
- * @returns {Promise<object>} 作った旅
- */
-export async function createTrip(name, displayName) {
-  // TODO: getCurrentUser() → trips に insert → trip_members に自分を insert
+function showToast(message) {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3000);
 }
 
-/**
- * 招待コードを作る（英大文字と数字の6文字。例: K7Q2MD）
- * 見間違えやすい O・0・I・1 は使わない
- * @returns {string}
- */
+function getDisplayName() {
+  return (nameInput && nameInput.value.trim()) || "ゲスト";
+}
+
+async function updateDisplayName(userId, displayName) {
+  const { error } = await supabase.from("users").update({ display_name: displayName }).eq("id", userId);
+  if (error) throw error;
+}
+
 export function generateInviteCode() {
-  // TODO
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 紛らわしい 0 O 1 I を除く
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
 }
 
-/**
- * H-3: 招待コードで旅に参加する
- * データベースの join_trip 関数を呼ぶ（supabase/schema.sql 参照）
- *   const { data: tripId, error } = await supabase.rpc('join_trip', { p_code: code, p_display_name: displayName });
- * コードが見つからなければ「コードが見つかりません」と表示する
- * @param {string} code
- * @param {string} displayName
- * @returns {Promise<string>} 参加した旅のID
- */
+// H-1 旅をつくる → SPOTS画面へ
+export async function createTrip(name) {
+  const user = await getCurrentUser();
+  await updateDisplayName(user.id, getDisplayName());
+  const { data: trip, error } = await supabase
+    .from("trips")
+    .insert({ name: name, invite_code: generateInviteCode(), owner_id: user.id })
+    .select().single();
+  if (error) throw error;
+  const { error: memberError } = await supabase
+    .from("trip_members").insert({ trip_id: trip.id, user_id: user.id });
+  if (memberError) throw memberError;
+  location.href = "spots.html?trip=" + encodeURIComponent(trip.id);
+  return trip;
+}
+
+// H-3 招待コードで参加
 export async function joinTripByCode(code, displayName) {
-  // TODO
+  const user = await getCurrentUser();
+  const { data: trip, error } = await supabase
+    .from("trips").select("*").eq("invite_code", code.trim().toUpperCase()).maybeSingle();
+  if (error) throw error;
+  if (!trip) throw new Error("コードが見つかりません");
+  await updateDisplayName(user.id, displayName);
+  const { error: joinError } = await supabase
+    .from("trip_members").upsert({ trip_id: trip.id, user_id: user.id });
+  if (joinError) throw joinError;
+  return trip;
 }
 
-/**
- * H-4: 自分が参加している旅を新しい順に読み込む
- * @returns {Promise<Array<object>>}
- */
+// H-4 自分が参加している旅を新しい順に
 export async function fetchMyTrips() {
-  // TODO
+  const user = await getCurrentUser();
+  const { data, error } = await supabase
+    .from("trip_members")
+    .select("joined_at, trips(id, name, invite_code, created_at)")
+    .eq("user_id", user.id)
+    .order("joined_at", { ascending: false });
+  if (error) throw error;
+  return data.map((row) => row.trips);
 }
 
-/**
- * H-4: 「京都旅行 (10/12)」の形で一覧表示する。タップで dates.html?trip=旅ID へ
- * @param {Array<object>} trips
- */
 export function renderTripHistory(trips) {
-  // TODO: #trip-history の中に表示する
+  const list = document.getElementById("trip-list");
+  list.innerHTML = "";
+  if (trips.length === 0) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "まだ旅がありません。上から新しい旅をつくりましょう。";
+    list.appendChild(li);
+    return;
+  }
+  trips.forEach((trip) => {
+    const created = new Date(trip.created_at);
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = "spots.html?trip=" + encodeURIComponent(trip.id);
+    const name = document.createElement("span");
+    name.textContent = trip.name;
+    const date = document.createElement("span");
+    date.className = "date";
+    date.textContent = "(" + (created.getMonth() + 1) + "/" + created.getDate() + ")";
+    a.append(name, date);
+    li.appendChild(a);
+    list.appendChild(li);
+  });
 }
 
-// ---- ページを開いたときの処理 ----
-async function init() {
-  // 招待リンク（index.html?code=XXXXXX）から来たら、コード欄に入れておく
-  const code = new URLSearchParams(location.search).get('code');
-  if (code) document.getElementById('invite-code').value = code;
-
-  if (USE_DUMMY) return; // ダミーの間はここまで
-  // TODO: fetchMyTrips() → renderTripHistory()
+// H-2 招待リンクとコードを共有（ヘッダーの共有ボタンから呼ばれる）
+export async function shareInvite(trip) {
+  const url = new URL("index.html", location.href);
+  url.search = "?code=" + trip.invite_code;
+  const text = "「" + trip.name + "」に参加してね！\n招待コード: " + trip.invite_code + "\n" + url.href;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "旅まとめ", text: text });
+    } else {
+      await navigator.clipboard.writeText(text);
+      showToast("招待リンクをコピーしました");
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") showToast("共有できませんでした");
+  }
 }
 
-init();
+// ---- ホーム画面の初期化（index.html のときだけ動く）----
+async function initHome() {
+  nameInput.value = localStorage.getItem("tabimatome-name") || "";
+  nameInput.addEventListener("change", () => {
+    try { localStorage.setItem("tabimatome-name", getDisplayName()); } catch (e) { /* 保存できなくても動く */ }
+  });
+
+  const codeFromUrl = new URLSearchParams(location.search).get("code");
+  if (codeFromUrl) document.getElementById("invite-code").value = codeFromUrl.toUpperCase();
+
+  document.getElementById("create-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await createTrip(document.getElementById("trip-name").value.trim());
+    } catch (err) {
+      showToast("旅を作れませんでした。もう一度お試しください");
+    }
+  });
+
+  document.getElementById("join-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const trip = await joinTripByCode(document.getElementById("invite-code").value, getDisplayName());
+      location.href = "spots.html?trip=" + encodeURIComponent(trip.id);
+    } catch (err) {
+      showToast(err.message === "コードが見つかりません" ? err.message : "参加できませんでした");
+    }
+  });
+
+  try {
+    renderTripHistory(await fetchMyTrips());
+  } catch (err) {
+    renderTripHistory([]);
+    showToast("旅の一覧を読み込めませんでした");
+  }
+}
+
+if (document.getElementById("create-form")) initHome();
