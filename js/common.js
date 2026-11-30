@@ -1,14 +1,16 @@
 // 共通関数（ホーム担当）。Supabaseへの接続はこのファイルだけで行う。
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, USE_DUMMY } from "./config.js";
+import { DUMMY } from "./dummy.js";
 
-// Supabaseの Project Settings → API からコピーして貼る。
-// anon（公開）キーはコミットしてOK。service_role キーは絶対に書かない。
-const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
+export { USE_DUMMY };
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// ダミーの間は Supabase に接続しない
+export const supabase = USE_DUMMY ? null : createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export async function getCurrentUser() {
+  if (USE_DUMMY) return { id: DUMMY.me.id, display_name: "自分", icon: null };
+
   const { data } = await supabase.auth.getSession();
   let authUser = data.session ? data.session.user : null;
   if (!authUser) {
@@ -31,12 +33,19 @@ export function getTripIdFromUrl() {
 }
 
 export async function fetchTrip(tripId) {
+  if (USE_DUMMY) return DUMMY.trip;
   const { data, error } = await supabase.from("trips").select("*").eq("id", tripId).single();
   if (error) throw error;
   return data;
 }
 
 export async function fetchMembers(tripId) {
+  if (USE_DUMMY) {
+    // id と user_id の両方を持たせて、どちらの書き方のページでも使えるようにする
+    return DUMMY.members.map((m) => ({
+      id: m.user_id, user_id: m.user_id, display_name: m.display_name, icon: m.icon,
+    }));
+  }
   const { data, error } = await supabase
     .from("trip_members").select("users(id, display_name, icon)").eq("trip_id", tripId);
   if (error) throw error;
@@ -85,6 +94,7 @@ export function renderTabBar(activeTab) {
 }
 
 export function subscribeChanges(table, tripId, onChange) {
+  if (USE_DUMMY) return; // ダミーの間は変更通知なし
   supabase
     .channel(table + "-" + tripId)
     .on("postgres_changes",

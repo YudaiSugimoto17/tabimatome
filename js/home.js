@@ -1,5 +1,6 @@
 // ホーム画面（H-1〜H-4）。担当: ホームチーム
-import { supabase, getCurrentUser } from "./common.js";
+import { supabase, getCurrentUser, USE_DUMMY } from "./common.js";
+import { DUMMY } from "./dummy.js";
 
 const nameInput = document.getElementById("display-name");
 const toastEl = document.getElementById("toast");
@@ -18,6 +19,7 @@ function getDisplayName() {
 }
 
 async function updateDisplayName(userId, displayName) {
+  if (USE_DUMMY) return; // ダミーの間は保存しない
   const { error } = await supabase.from("users").update({ display_name: displayName }).eq("id", userId);
   if (error) throw error;
 }
@@ -33,6 +35,13 @@ export function generateInviteCode() {
 export async function createTrip(name) {
   const user = await getCurrentUser();
   await updateDisplayName(user.id, getDisplayName());
+
+  if (USE_DUMMY) {
+    const trip = { ...DUMMY.trip, name: name };
+    location.href = "spots.html?trip=" + encodeURIComponent(trip.id);
+    return trip;
+  }
+
   const { data: trip, error } = await supabase
     .from("trips")
     .insert({ name: name, invite_code: generateInviteCode(), owner_id: user.id })
@@ -48,6 +57,15 @@ export async function createTrip(name) {
 // H-3 招待コードで参加
 export async function joinTripByCode(code, displayName) {
   const user = await getCurrentUser();
+
+  if (USE_DUMMY) {
+    // ダミーでは招待コード K7Q2MD だけが有効
+    if (code.trim().toUpperCase() !== DUMMY.trip.invite_code) {
+      throw new Error("コードが見つかりません");
+    }
+    return DUMMY.trip;
+  }
+
   const { data: trip, error } = await supabase
     .from("trips").select("*").eq("invite_code", code.trim().toUpperCase()).maybeSingle();
   if (error) throw error;
@@ -62,6 +80,11 @@ export async function joinTripByCode(code, displayName) {
 // H-4 自分が参加している旅を新しい順に
 export async function fetchMyTrips() {
   const user = await getCurrentUser();
+
+  if (USE_DUMMY) {
+    return [{ ...DUMMY.trip, created_at: new Date().toISOString() }];
+  }
+
   const { data, error } = await supabase
     .from("trip_members")
     .select("joined_at, trips(id, name, invite_code, created_at)")
@@ -129,6 +152,7 @@ async function initHome() {
     try {
       await createTrip(document.getElementById("trip-name").value.trim());
     } catch (err) {
+      console.error(err);
       showToast("旅を作れませんでした。もう一度お試しください");
     }
   });
@@ -139,6 +163,7 @@ async function initHome() {
       const trip = await joinTripByCode(document.getElementById("invite-code").value, getDisplayName());
       location.href = "spots.html?trip=" + encodeURIComponent(trip.id);
     } catch (err) {
+      console.error(err);
       showToast(err.message === "コードが見つかりません" ? err.message : "参加できませんでした");
     }
   });
@@ -146,6 +171,7 @@ async function initHome() {
   try {
     renderTripHistory(await fetchMyTrips());
   } catch (err) {
+    console.error(err);
     renderTripHistory([]);
     showToast("旅の一覧を読み込めませんでした");
   }
