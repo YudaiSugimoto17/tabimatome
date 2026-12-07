@@ -112,3 +112,13 @@ export function formatDate(date) {
   const week = ["日", "月", "火", "水", "木", "金", "土"][new Date(y, m - 1, d).getDay()];
   return m + "/" + d + "(" + week + ")";
 }
+
+// 画面下に短いメッセージを数秒表示する（保存しました・エラーなど）
+// 第2引数（'success' / 'error'）は今は使わず、見た目は同じ
+export function showMessage(text) {
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.textContent = text;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
