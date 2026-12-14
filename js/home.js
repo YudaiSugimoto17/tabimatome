@@ -87,7 +87,7 @@ export async function fetchMyTrips() {
 
   const { data, error } = await supabase
     .from("trip_members")
-    .select("joined_at, trips(id, name, invite_code, created_at)")
+    .select("joined_at, trips(id, name, invite_code, created_at, confirmed_date)")
     .eq("user_id", user.id)
     .order("joined_at", { ascending: false });
   if (error) throw error;
@@ -105,7 +105,6 @@ export function renderTripHistory(trips) {
     return;
   }
   trips.forEach((trip) => {
-    const created = new Date(trip.created_at);
     const li = document.createElement("li");
     const a = document.createElement("a");
     a.href = "spots.html?trip=" + encodeURIComponent(trip.id);
@@ -113,13 +112,17 @@ export function renderTripHistory(trips) {
     name.textContent = trip.name;
     const date = document.createElement("span");
     date.className = "date";
-    date.textContent = "(" + (created.getMonth() + 1) + "/" + created.getDate() + ")";
+    if (trip.confirmed_date) {
+      const [y, m, d] = trip.confirmed_date.split("-").map(Number);
+      date.textContent = y + "年" + m + "月" + d + "日";
+    } else {
+      date.textContent = "日程未定";
+    }
     a.append(name, date);
     li.appendChild(a);
     list.appendChild(li);
   });
 }
-
 // H-2 招待リンクとコードを共有（ヘッダーの共有ボタンから呼ばれる）
 export async function shareInvite(trip) {
   const url = new URL("index.html", location.href);
