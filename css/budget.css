@@ -1,17 +1,10 @@
-/* 支払い・割り勘（担当: 支払い・割り勘ペア） */
-
-<<<<<<< Updated upstream
-
 /* 支払い・割り勘画面（担当: BUDGETチーム） */
 
-/* 全体 */
-=======
 /* 全体 */
 .budget {
   padding-bottom: var(--space);
 }
 
->>>>>>> Stashed changes
 .budget .page {
   padding-bottom: var(--space);
 }
