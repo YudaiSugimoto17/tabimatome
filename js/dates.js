@@ -17,6 +17,7 @@ const viewState = {
   candidateDates: [],
   availabilities: [],
   currentUserId: null,
+  weekIndex: 0, // D-2: 何番目の週を表示しているか
   viewHistory: ['view-main'],
 };
 
@@ -261,6 +262,43 @@ function getMemberId(member) {
   return member.id ?? member.user_id;
 }
 
+// HTMLに文字を入れるとき、< や " などを無害な文字に置き換える
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// D-1: メンバーのアイコン。画像があれば画像、なければ名前の先頭1文字の丸いアイコン
+function renderAvatar(member, label) {
+  if (member.icon) {
+    return `<img class="avatar" src="${escapeHtml(member.icon)}" alt="">`;
+  }
+  let hue = 0;
+  for (const ch of String(label)) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+  return `<span class="avatar avatar-initial" style="background:hsl(${hue}, 55%, 42%)">${escapeHtml(String(label).charAt(0))}</span>`;
+}
+
+// D-2: 'YYYY-MM-DD' を日付として扱うための小さな関数
+function toDate(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function toDateStr(dt) {
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+// その日を含む週の月曜日（週の始まり）
+function getWeekStart(dateStr) {
+  const dt = toDate(dateStr);
+  dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
+  return toDateStr(dt);
+}
+function addDays(dateStr, n) {
+  const dt = toDate(dateStr);
+  dt.setDate(dt.getDate() + n);
+  return toDateStr(dt);
+}
+
 function getCurrentUserId() {
   if (viewState.currentUserId) return viewState.currentUserId;
   if (USE_DUMMY && DUMMY.currentUser?.id) return DUMMY.currentUser.id;
@@ -309,7 +347,19 @@ export function renderDateTable(dates, members, answers) {
     `
     : `<div class="optimal-card"><div class="optimal-label">候補日がまだありません</div></div>`;
 
-  const headerCellsHtml = viewState.candidateDates
+  // D-2: 候補日を週ごとに分けて、いま表示する週の分だけを表に出す
+  const weekStarts = [...new Set(viewState.candidateDates.map((d) => getWeekStart(d.date)))].sort();
+  viewState.weekIndex = Math.min(Math.max(viewState.weekIndex, 0), Math.max(weekStarts.length - 1, 0));
+  const currentWeekStart = weekStarts[viewState.weekIndex];
+  const visibleDates = viewState.candidateDates
+    .filter((d) => getWeekStart(d.date) === currentWeekStart)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const visibleIds = new Set(visibleDates.map((d) => d.id));
+  const weekLabel = currentWeekStart
+    ? `${formatDate(currentWeekStart)}〜${formatDate(addDays(currentWeekStart, 6))}`
+    : '候補日なし';
+
+  const headerCellsHtml = visibleDates
     .map((d) => {
       const highlightCls = d.id === bestDateId ? ' class="highlight-date"' : '';
       return `<th${highlightCls}>${formatDate(d.date)}</th>`;
@@ -329,9 +379,10 @@ export function renderDateTable(dates, members, answers) {
       const mId = getMemberId(m);
       const isMe = String(mId) === String(myId);
       const rowCls = isMe ? ' class="row-user"' : '';
-      const nameText = isMe ? `${getMemberLabel(m, idx)} (自分)` : getMemberLabel(m, idx);
+      const label = getMemberLabel(m, idx);
+      const nameText = isMe && label !== '自分' ? `${label} (自分)` : label;
 
-      const cellsHtml = viewState.candidateDates
+      const cellsHtml = visibleDates
         .map((d) => {
           const highlightCls = d.id === bestDateId ? ' highlight-date' : '';
           const st = answerMap.get(`${mId}_${d.id}`);
@@ -343,11 +394,12 @@ export function renderDateTable(dates, members, answers) {
         })
         .join('');
 
-      return `<tr${rowCls} data-member-id="${mId}"><td class="user-name">${nameText}</td>${cellsHtml}</tr>`;
+      return `<tr${rowCls} data-member-id="${mId}"><td class="user-name"><span class="member-cell">${renderAvatar(m, label)}<span class="member-name">${escapeHtml(nameText)}</span></span></td>${cellsHtml}</tr>`;
     })
     .join('');
 
   const okSummaryCellsHtml = counts
+    .filter((c) => visibleIds.has(c.candidate_date_id))
     .map((c) => {
       const highlightCls = c.candidate_date_id === bestDateId ? ' class="highlight-date"' : '';
       return `<td${highlightCls}><strong>${c.ok}</strong></td>`;
@@ -369,6 +421,12 @@ export function renderDateTable(dates, members, answers) {
       <input type="date" id="new-candidate-date" required aria-label="新しい候補日">
       <button type="submit" class="btn btn-add">＋ 候補日を追加</button>
     </form>
+
+    <div class="week-nav">
+      <button type="button" class="btn-week" id="btn-week-prev" aria-label="前の週" ${viewState.weekIndex <= 0 ? 'disabled' : ''}>‹</button>
+      <span class="week-label">${weekLabel}</span>
+      <button type="button" class="btn-week" id="btn-week-next" aria-label="次の週" ${viewState.weekIndex >= weekStarts.length - 1 ? 'disabled' : ''}>›</button>
+    </div>
 
     <div class="matrix-container">
       <table class="dates-matrix">
@@ -399,6 +457,14 @@ export function renderDateTable(dates, members, answers) {
     renderInputForm(viewState.candidateDates, myAnswers);
     navigateTo('view-input');
   };
+
+  // D-2: 「‹ ›」で週を前後に動かす
+  const moveWeek = (step) => {
+    viewState.weekIndex += step;
+    renderDateTable(viewState.candidateDates, viewState.members, viewState.availabilities);
+  };
+  mainSec.querySelector('#btn-week-prev')?.addEventListener('click', () => moveWeek(-1));
+  mainSec.querySelector('#btn-week-next')?.addEventListener('click', () => moveWeek(1));
 
   mainSec.querySelector('#btn-go-input')?.addEventListener('click', openInput);
   mainSec.querySelector('.row-user')?.addEventListener('click', openInput);
@@ -591,14 +657,14 @@ export function renderRanking(rankedCounts) {
     list.length === 0
       ? '<p class="empty-text">集計できる候補日がありません。</p>'
       : list
-        .map((item, idx) => {
-          const rankNum = idx + 1;
-          const rate = Math.round(((item.ok + item.maybe * 0.5) / totalMembers) * 100);
-          const okPct = Math.round((item.ok / totalMembers) * 100);
-          const maybePct = Math.round((item.maybe / totalMembers) * 100);
-          const ngPct = Math.max(0, 100 - okPct - maybePct);
+          .map((item, idx) => {
+            const rankNum = idx + 1;
+            const rate = Math.round(((item.ok + item.maybe * 0.5) / totalMembers) * 100);
+            const okPct = Math.round((item.ok / totalMembers) * 100);
+            const maybePct = Math.round((item.maybe / totalMembers) * 100);
+            const ngPct = Math.max(0, 100 - okPct - maybePct);
 
-          return `
+            return `
               <div class="ranking-card rank-${rankNum}">
                 <div class="rank-header">
                   <span class="rank-badge">${rankNum}位${rankNum === 1 ? '（最適日）' : ''}</span>
@@ -624,8 +690,8 @@ export function renderRanking(rankedCounts) {
                 </button>
               </div>
             `;
-        })
-        .join('');
+          })
+          .join('');
 
   rankSec.innerHTML = `
     <div class="subpage-header">

@@ -178,3 +178,39 @@
 .bar-segment-ng { background: var(--ng); }
 .btn-confirm-date { width: 100%; }
 .empty-text { color: var(--sub); text-align: center; padding: 24px 0; }
+
+/* ---- D-1: メンバーのアイコン ---- */
+.member-cell { display: flex; align-items: center; gap: 8px; }
+.avatar {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.avatar-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ---- D-2: 週の切り替え ---- */
+.week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.week-label { font-size: 0.9rem; font-weight: 700; }
+.btn-week {
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  width: 40px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+}
+.btn-week:disabled { color: var(--sub); opacity: 0.4; cursor: default; }
