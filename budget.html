@@ -10,8 +10,112 @@
 <body>
   <header id="app-header" class="app-header"></header>
 
-  <main id="budget-root" class="page">
-    <p class="placeholder">ここに支払い・割り勘の画面を作ります（担当: 支払い・割り勘ペア）</p>
+  <main id="budget-root" class="page budget">
+
+    <!-- 旅の合計 -->
+    <section class="budget-total">
+      <p class="budget-total-label">旅の合計</p>
+      <p class="budget-total-amount">48,000円</p>
+    </section>
+
+    <!-- 支払い追加 -->
+    <section class="budget-section">
+      <h2 class="budget-section-title">支払いを追加する</h2>
+
+      <form class="budget-form">
+        <div class="budget-form-group">
+          <label class="budget-form-label" for="amount">金額</label>
+          <input type="number" id="amount" placeholder="例：10000">
+        </div>
+
+        <div class="budget-form-group">
+          <label class="budget-form-label" for="title">項目</label>
+          <input type="text" id="title" placeholder="例：レンタカー代">
+        </div>
+
+        <div class="budget-form-group">
+          <label class="budget-form-label" for="payer">払った人</label>
+          <select id="payer">
+            <option value="">選択してください</option>
+            <option value="1">渡辺</option>
+            <option value="2">佐藤</option>
+            <option value="3">田中</option>
+          </select>
+        </div>
+
+        <div class="budget-form-group">
+          <label class="budget-form-label" for="paid-on">日付</label>
+          <input type="date" id="paid-on">
+        </div>
+
+        <button type="submit" class="budget-add-button">
+          追加する
+        </button>
+      </form>
+    </section>
+
+    <!-- 支払い履歴 -->
+    <section class="budget-section">
+      <h2 class="budget-section-title">支払い履歴</h2>
+
+      <ul class="budget-history">
+        <li class="budget-history-item">
+          <div class="budget-history-info">
+            <p class="budget-history-title">レンタカー代</p>
+            <p class="budget-history-detail">渡辺・2026/10/4</p>
+            <div class="budget-history-actions">
+              <button type="button" class="budget-edit-button">編集</button>
+              <button type="button" class="budget-delete-button">削除</button>
+            </div>
+          </div>
+          <span class="budget-history-amount">12,000円</span>
+        </li>
+
+        <li class="budget-history-item">
+          <div class="budget-history-info">
+            <p class="budget-history-title">ホテル代</p>
+            <p class="budget-history-detail">佐藤・2026/10/4</p>
+            <div class="budget-history-actions">
+              <button type="button" class="budget-edit-button">編集</button>
+              <button type="button" class="budget-delete-button">削除</button>
+            </div>
+          </div>
+          <span class="budget-history-amount">30,000円</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 精算 -->
+    <section class="budget-section">
+      <h2 class="budget-section-title">割り勘・精算</h2>
+
+      <div class="budget-settlement">
+
+        <div class="budget-settlement-item">
+          <div class="budget-settlement-info">
+            <strong>佐藤 → 渡辺</strong>
+            <label class="budget-paid">
+              <input type="checkbox">
+              支払い済み
+            </label>
+          </div>
+          <span class="budget-settlement-amount">3,500円</span>
+        </div>
+
+        <div class="budget-settlement-item">
+          <div class="budget-settlement-info">
+            <strong>田中 → 渡辺</strong>
+            <label class="budget-paid">
+              <input type="checkbox">
+              支払い済み
+            </label>
+          </div>
+          <span class="budget-settlement-amount">2,000円</span>
+        </div>
+
+      </div>
+    </section>
+
   </main>
 
   <nav id="tab-bar" class="tab-bar"></nav>
