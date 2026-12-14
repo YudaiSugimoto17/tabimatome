@@ -316,8 +316,16 @@ export function renderDateTable(dates, members, answers) {
     })
     .join('');
 
-  const bodyRowsHtml = viewState.members
-    .map((m, idx) => {
+  // D-1: 自分の行を先頭にする（それ以外のメンバーは元の順番のまま）
+  const orderedMembers = [...viewState.members].sort((a, b) => {
+    const aIsMe = String(getMemberId(a)) === String(myId) ? 0 : 1;
+    const bIsMe = String(getMemberId(b)) === String(myId) ? 0 : 1;
+    return aIsMe - bIsMe;
+  });
+
+  const bodyRowsHtml = orderedMembers
+    .map((m) => {
+      const idx = viewState.members.indexOf(m); // 名前が無い人の「メンバー◯」の番号は元の順のまま
       const mId = getMemberId(m);
       const isMe = String(mId) === String(myId);
       const rowCls = isMe ? ' class="row-user"' : '';
@@ -583,14 +591,14 @@ export function renderRanking(rankedCounts) {
     list.length === 0
       ? '<p class="empty-text">集計できる候補日がありません。</p>'
       : list
-          .map((item, idx) => {
-            const rankNum = idx + 1;
-            const rate = Math.round(((item.ok + item.maybe * 0.5) / totalMembers) * 100);
-            const okPct = Math.round((item.ok / totalMembers) * 100);
-            const maybePct = Math.round((item.maybe / totalMembers) * 100);
-            const ngPct = Math.max(0, 100 - okPct - maybePct);
+        .map((item, idx) => {
+          const rankNum = idx + 1;
+          const rate = Math.round(((item.ok + item.maybe * 0.5) / totalMembers) * 100);
+          const okPct = Math.round((item.ok / totalMembers) * 100);
+          const maybePct = Math.round((item.maybe / totalMembers) * 100);
+          const ngPct = Math.max(0, 100 - okPct - maybePct);
 
-            return `
+          return `
               <div class="ranking-card rank-${rankNum}">
                 <div class="rank-header">
                   <span class="rank-badge">${rankNum}位${rankNum === 1 ? '（最適日）' : ''}</span>
@@ -616,8 +624,8 @@ export function renderRanking(rankedCounts) {
                 </button>
               </div>
             `;
-          })
-          .join('');
+        })
+        .join('');
 
   rankSec.innerHTML = `
     <div class="subpage-header">
