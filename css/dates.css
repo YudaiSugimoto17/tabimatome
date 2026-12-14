@@ -214,3 +214,15 @@
   cursor: pointer;
 }
 .btn-week:disabled { color: var(--sub); opacity: 0.4; cursor: default; }
+
+/* D-12: 確定日の表示 */
+.confirmed-banner {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.btn-confirm-quick:disabled,
+.btn-confirm-date:disabled { opacity: .6; cursor: default; }

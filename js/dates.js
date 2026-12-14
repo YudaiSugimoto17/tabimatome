@@ -131,6 +131,32 @@ export async function confirmDate(tripId, date) {
   return true;
 }
 
+/** 「この日で確定」が押されたときの共通処理（D-12） */
+async function handleConfirm(date) {
+  if (!date) return;
+  if (viewState.trip?.confirmed_date === date) {
+    showMessage(`${formatDate(date)} はすでに確定済みです`);
+    return;
+  }
+  if (!window.confirm(`${formatDate(date)} で日程を確定しますか？`)) return;
+
+  if (USE_DUMMY) {
+    // ダミー中は保存せず、画面上の状態だけ更新する
+    if (viewState.trip) viewState.trip.confirmed_date = date;
+    showMessage(`${formatDate(date)} で日程を確定しました（ダミー）`, 'success');
+  } else {
+    const ok = await confirmDate(viewState.tripId, date);
+    if (!ok) return;
+  }
+
+  // 確定後の表示に更新（メイン画面とランキング画面の両方）
+  renderDateTable(viewState.candidateDates, viewState.members, viewState.availabilities);
+  if (document.getElementById('view-ranking')) {
+    const ranked = rankDates(countByDate(viewState.candidateDates, viewState.availabilities));
+    renderRanking(ranked);
+  }
+}
+
 // ---- 計算（データベースは使わない） ----
 
 /** ○ → △ → × → ○ の順に切り替える */
@@ -337,12 +363,21 @@ export function renderDateTable(dates, members, answers) {
     root.appendChild(mainSec);
   }
 
+  const confirmedDate = viewState.trip?.confirmed_date || null;
+  const confirmedHtml = confirmedDate
+    ? `<div class="confirmed-banner">✅ 確定日: ${formatDate(confirmedDate)}</div>`
+    : '';
+
   const bestSummaryHtml = bestDate
     ? `
       <div class="optimal-card">
         <div class="optimal-label">最適日: ${formatDate(bestDate.date)}</div>
         <div class="optimal-detail">○ ${bestDate.ok}人 / △ ${bestDate.maybe}人 / ✕ ${bestDate.ng}人</div>
-        <button type="button" class="btn btn-confirm-quick" id="btn-confirm-best">この日で確定</button>
+        ${
+          confirmedDate === bestDate.date
+            ? '<button type="button" class="btn btn-confirm-quick" id="btn-confirm-best" disabled>確定済み</button>'
+            : '<button type="button" class="btn btn-confirm-quick" id="btn-confirm-best">この日で確定</button>'
+        }
       </div>
     `
     : `<div class="optimal-card"><div class="optimal-label">候補日がまだありません</div></div>`;
@@ -415,6 +450,7 @@ export function renderDateTable(dates, members, answers) {
       </div>
     </div>
 
+    ${confirmedHtml}
     ${bestSummaryHtml}
 
     <form id="add-candidate-form" class="add-candidate-form">
@@ -477,16 +513,8 @@ export function renderDateTable(dates, members, answers) {
   });
 
   // 最適日で確定ボタン
-  mainSec.querySelector('#btn-confirm-best')?.addEventListener('click', async () => {
-    if (!bestDate) return;
-    if (USE_DUMMY) {
-      showMessage(`${formatDate(bestDate.date)} で日程を確定しました（ダミー）`, 'success');
-      return;
-    }
-    const ok = await confirmDate(viewState.tripId, bestDate.date);
-    if (ok && viewState.trip) {
-      renderHeader(viewState.trip, viewState.members.length);
-    }
+  mainSec.querySelector('#btn-confirm-best')?.addEventListener('click', () => {
+    if (bestDate) handleConfirm(bestDate.date);
   });
 
   // 候補日追加フォーム
@@ -653,6 +681,7 @@ export function renderRanking(rankedCounts) {
     root.appendChild(rankSec);
   }
 
+  const confirmedNow = viewState.trip?.confirmed_date || null;
   const cardsHtml =
     list.length === 0
       ? '<p class="empty-text">集計できる候補日がありません。</p>'
@@ -685,8 +714,9 @@ export function renderRanking(rankedCounts) {
                   type="button"
                   class="btn ${rankNum === 1 ? 'btn-primary' : 'btn-secondary'} btn-confirm-date"
                   data-date="${item.date}"
+                  ${confirmedNow === item.date ? 'disabled' : ''}
                 >
-                  ${formatDate(item.date)} で確定する
+                  ${confirmedNow === item.date ? '✅ 確定済み' : `${formatDate(item.date)} で確定する`}
                 </button>
               </div>
             `;
@@ -706,20 +736,7 @@ export function renderRanking(rankedCounts) {
   rankSec.querySelector('#btn-back-ranking-view')?.addEventListener('click', goBack);
 
   rankSec.querySelectorAll('.btn-confirm-date').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const targetDate = btn.dataset.date;
-      if (!targetDate) return;
-
-      if (USE_DUMMY) {
-        showMessage(`${formatDate(targetDate)} で日程を確定しました（ダミー）`, 'success');
-        return;
-      }
-
-      const ok = await confirmDate(viewState.tripId, targetDate);
-      if (ok && viewState.trip) {
-        renderHeader(viewState.trip, viewState.members.length);
-      }
-    });
+    btn.addEventListener('click', () => handleConfirm(btn.dataset.date));
   });
 }
 
