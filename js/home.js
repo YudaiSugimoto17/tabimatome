@@ -1,5 +1,5 @@
 // ホーム画面（H-1〜H-4）。担当: ホームチーム
-import { supabase, getCurrentUser, USE_DUMMY } from "./common.js";
+import { supabase, getCurrentUser, USE_DUMMY, formatDate } from "./common.js";
 import { DUMMY } from "./dummy.js";
 
 const nameInput = document.getElementById("display-name");
@@ -87,7 +87,7 @@ export async function fetchMyTrips() {
 
   const { data, error } = await supabase
     .from("trip_members")
-    .select("joined_at, trips(id, name, invite_code, created_at)")
+    .select("joined_at, trips(id, name, invite_code, created_at, confirmed_date)")
     .eq("user_id", user.id)
     .order("joined_at", { ascending: false });
   if (error) throw error;
@@ -114,7 +114,14 @@ export function renderTripHistory(trips) {
     const date = document.createElement("span");
     date.className = "date";
     date.textContent = "(" + (created.getMonth() + 1) + "/" + created.getDate() + ")";
-    a.append(name, date);
+    if (trip.confirmed_date) {
+      const fixed = document.createElement("span");
+      fixed.className = "confirmed";
+      fixed.textContent = "確定 " + formatDate(trip.confirmed_date);
+      a.append(name, fixed, date);
+    } else {
+      a.append(name, date);
+    }
     li.appendChild(a);
     list.appendChild(li);
   });
