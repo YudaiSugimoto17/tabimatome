@@ -1,5 +1,5 @@
 // ホーム画面（H-1〜H-4）。担当: ホームチーム
-import { supabase, getCurrentUser, USE_DUMMY } from "./common.js";
+import { supabase, getCurrentUser, USE_DUMMY, formatDate } from "./common.js";
 import { DUMMY } from "./dummy.js";
 
 const nameInput = document.getElementById("display-name");
@@ -112,13 +112,18 @@ export function renderTripHistory(trips) {
     name.textContent = trip.name;
     const date = document.createElement("span");
     date.className = "date";
+
+
+    date.textContent = "(" + (created.getMonth() + 1) + "/" + created.getDate() + ")";
     if (trip.confirmed_date) {
-      const [y, m, d] = trip.confirmed_date.split("-").map(Number);
-      date.textContent = y + "年" + m + "月" + d + "日";
+      const fixed = document.createElement("span");
+      fixed.className = "confirmed";
+      fixed.textContent = "確定 " + formatDate(trip.confirmed_date);
+      a.append(name, fixed, date);
     } else {
-      date.textContent = "日程未定";
+      a.append(name, date);
     }
-    a.append(name, date);
+
     li.appendChild(a);
     list.appendChild(li);
   });
